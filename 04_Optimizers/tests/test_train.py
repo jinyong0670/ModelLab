@@ -74,3 +74,22 @@ def test_test_accuracy_uses_best_epoch_parameters(data):
 
     assert 0.0 <= result.test_accuracy <= 1.0
     assert 0.0 <= result.val_accuracy <= 1.0
+
+
+def test_run_epoch_carries_optimizer_state_forward(data):
+    # The state returned by opt.step must be fed into the next batch and returned,
+    # otherwise Momentum/Adam forget their m and v after every single batch.
+    from data import NUM_CLASSES
+    from model import init_params, one_hot
+    from train import _run_epoch
+
+    rng = np.random.default_rng(0)
+    params = init_params((64, 32, 10), rng)
+    opt = Adam(lr=1e-3)
+
+    _, state, losses = _run_epoch(
+        opt, params, opt.init(params), data.X_train, one_hot(data.y_train, NUM_CLASSES), 32, rng
+    )
+
+    assert state.step == len(losses), "state.step should count every mini-batch update"
+    assert any(np.any(v != 0) for v in state.slots["m"].values())

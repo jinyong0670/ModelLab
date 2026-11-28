@@ -68,10 +68,10 @@ def cross_entropy(y_onehot: np.ndarray, probs: np.ndarray) -> float:
 
 
 def backward(y_onehot: np.ndarray, probs: np.ndarray, cache: Cache, params: Params) -> Params:
-    """Gradients of the mean cross-entropy w.r.t. every parameter.  << EXERCISE >>
+    """Gradients of the mean cross-entropy w.r.t. every parameter.
 
-    Generalise the 2-layer backward() from 03_Multi_Layer_Perceptron/model.py
-    to any number of layers.
+    Same maths as backward() in 03_Multi_Layer_Perceptron/model.py, repeated
+    once per layer from the output layer down to layer 1.
 
     Inputs:
         cache[i - 1] == (A_prev, Z) for layer i (1-based), as built by forward():
@@ -79,12 +79,25 @@ def backward(y_onehot: np.ndarray, probs: np.ndarray, cache: Cache, params: Para
             Z       A_prev @ W_i + b_i (before ReLU / softmax)
     Returns:
         {"W1": dW1, "b1": db1, ..., "WL": dWL, "bL": dbL}, same shapes as params.
-
-    Check:
-        python -m pytest 04_Optimizers/tests/test_model.py -k backward
     """
-    # TODO: start at the output layer (softmax + cross-entropy) and walk back to layer 1.
-    raise NotImplementedError("TODO: backward")
+    m = y_onehot.shape[0]
+    grads: Params = {}
+
+    # Output layer: softmax + cross-entropy combine to (pred - y), as in 03.
+    # Dividing by m once here means no later line needs "/ m" (hence np.sum for db).
+    dZ = (probs - y_onehot) / m
+
+    for i in range(len(cache), 0, -1):  # L, L-1, ..., 1
+        A_prev, _ = cache[i - 1]
+        grads[f"W{i}"] = A_prev.T @ dZ                      # 03: dW2 = A1.T @ dZ2 / m
+        grads[f"b{i}"] = np.sum(dZ, axis=0, keepdims=True)  # 03: db2 = mean(dZ2)
+
+        if i > 1:  # pass dZ down to layer i-1 (layer 1 has nothing below it)
+            _, Z_below = cache[i - 2]
+            dA_below = dZ @ params[f"W{i}"].T                # 03: dA1 = dZ2 @ W2.T
+            dZ = dA_below * relu_derivative(Z_below)         # 03: dZ1 = dA1 * relu'(Z1)
+
+    return grads
 
 
 def predict(X: np.ndarray, params: Params) -> np.ndarray:

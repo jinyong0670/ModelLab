@@ -64,8 +64,23 @@ def _run_epoch(
     Check:
         python -m pytest 04_Optimizers/tests/test_train.py
     """
-    # TODO
-    raise NotImplementedError("TODO: _run_epoch")
+    batch_losses = []
+    indices = rng.permutation(X.shape[0])
+    X_shuffle = X[indices]
+    Y_shuffle = Y[indices]
+
+    for i in range(0, X.shape[0], batch_size):
+        X_batch = X_shuffle[i : i + batch_size]
+        Y_batch = Y_shuffle[i : i + batch_size]
+
+        pred, cache = forward(X_batch, params)
+        batch_losses.append(cross_entropy(Y_batch, pred))
+
+        grads = backward(Y_batch, pred, cache, params)
+        params, state = opt.step(params, grads, state)
+
+    return params, state, batch_losses
+
 
 
 def _is_finite(params: Params, *losses: float) -> bool:
