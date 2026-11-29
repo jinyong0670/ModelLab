@@ -218,3 +218,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# MNIST dataset (downloaded by 05_Convolutional_Neural_Network/data.py)
+05_Convolutional_Neural_Network/data/
+# CIFAR10 dataset (downloaded by 06_ResNet/data.py)
+06_ResNet/data/
+# best model for ResNet
+06_ResNet/*.pt
